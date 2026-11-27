@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102B50">
+<title>My Money Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5fb;color:#172b46;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:#102b50;color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+header small{color:#b9d4f5}
+header h1{font-size:25px;margin:5px 0 20px}
+.balance{font-size:32px;font-weight:800;margin:8px 0 20px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#1c426b;padding:13px;border-radius:13px}
+.stat span{display:block;color:#c7dafa;font-size:12px;margin-bottom:7px}
+.stat strong{font-size:18px}
+main{padding:18px;max-width:650px;margin:auto}
+nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:18px}
+nav button{white-space:nowrap;border:0;background:white;color:#34516e;padding:11px 14px;border-radius:12px}
+nav button.active{background:#1769d2;color:white}
+section{display:none}
+section.active{display:block}
+.card{background:white;padding:17px;border-radius:16px;margin-bottom:14px;box-shadow:0 3px 12px #193a5a0b}
+h2{font-size:18px;margin:0 0 15px}
+h3{font-size:15px;margin:0 0 8px}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #dbe4f0;border-radius:10px;background:white;font-size:15px;color:#172b46}
+label{font-size:12px;color:#60748c}
+button.primary{background:#1769d2;color:white;border:0;padding:13px;border-radius:10px;width:100%;font-weight:700;font-size:15px}
+button.danger{background:#fff0f0;color:#d34a4a;border:0;padding:8px 11px;border-radius:8px}
+button.small{border:0;background:#eaf2ff;color:#1769d2;padding:8px 10px;border-radius:8px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #edf1f6;gap:8px}
+.item:last-child{border:0}
+.muted{color:#7b8ca1;font-size:12px}
+.green{color:#119768}.red{color:#d34a4a}
+.bar{height:12px;background:#e8eef6;border-radius:20px;overflow:hidden;margin:10px 0}
+.bar div{height:100%;background:#287be0;border-radius:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#notice{font-size:13px;color:#119768;margin-top:8px}
+.empty{color:#8999aa;font-size:13px;padding:12px 0}
+footer{text-align:center;color:#94a3b8;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+ <small>PERSONAL FINANCE</small>
+ <h1>My Money 💙</h1>
+ <small>TOTAL BALANCE</small>
+ <div class="balance" id="balance">RM 0.00</div>
+ <div class="stats">
+  <div class="stat"><span>↑ TOTAL INCOME</span><strong id="income">RM 0.00</strong></div>
+  <div class="stat"><span>↓ TOTAL EXPENSES</span><strong id="expenses">RM 0.00</strong></div>
+ </div>
+</header>
+<main>
+<nav>
+ <button class="active" onclick="showTab('home',this)">Dashboard</button>
+ <button onclick="showTab('transactions',this)">Transactions</button>
+ <button onclick="showTab('budget',this)">Budget</button>
+ <button onclick="showTab('commitments',this)">Commitments</button>
+ <button onclick="showTab('reports',this)">Reports</button>
+</nav>
+
+<section id="home" class="active">
+ <div class="card">
+  <h2>Quick Overview</h2>
+  <div class="row"><span class="muted">This month's spending</span><strong id="monthSpend">RM 0.00</strong></div>
+  <div class="bar"><div id="monthBar" style="width:0%"></div></div>
+  <div class="muted" id="budgetStatus">Set a monthly budget to get started.</div>
+ </div>
+ <div class="card">
+  <h2>Recent Transactions</h2>
+  <div id="recent"></div>
+ </div>
+ <div class="card">
+  <h2>Add Transaction</h2>
+  <label>Transaction type</label>
+  <select id="type"><option value="expense">Expense</option><option value="income">Income</option></select>
+  <label>Description</label>
+  <input id="desc" placeholder="e.g. Salary, Food, Petrol">
+  <label>Amount (RM)</label>
+  <input id="amount" type="number" min="0.01" step="0.01" placeholder="0.00">
+  <label>Category</label>
+  <select id="category">
+   <option>Salary</option><option>Food</option><option>Car</option>
+   <option>Motorcycle</option><option>Bills</option><option>Shopping</option>
+   <option>Savings</option><option>Entertainment</option><option>Other</option>
+  </select>
+  <label>Date</label>
+  <input id="date" type="date">
+  <button class="primary" onclick="addTransaction()">+ Add Transaction</button>
+  <div id="notice"></div>
+ </div>
+</section>
+
+<section id="transactions">
+ <div class="card">
+  <h2>All Transactions</h2>
+  <div id="allTransactions"></div>
+ </div>
+</section>
+
+<section id="budget">
+ <div class="card">
+  <h2>Monthly Budget</h2>
+  <label>Set your monthly spending limit (RM)</label>
+  <input id="budgetInput" type="number" min="0" placeholder="e.g. 2000">
+  <button class="primary" onclick="saveBudget()">Save Budget</button>
+ </div>
+ <div class="card">
+  <h2>Budget Progress</h2>
+  <div id="budgetDetails"></div>
+ </div>
+</section>
+
+<section id="commitments">
+ <div class="card">
+  <h2>Recurring Commitments</h2>
+  <label>Commitment name</label>
+  <input id="commitName" placeholder="e.g. Car loan">
+  <label>Monthly amount (RM)</label>
+  <input id="commitAmount" type="number" min="0.01" step="0.01" placeholder="1102">
+  <label>Category</label>
+  <select id="commitCategory">
+   <option>Car</option><option>Motorcycle</option><option>Bills</option>
+   <option>Credit Card</option><option>Other</option>
+  </select>
+  <button class="primary" onclick="addCommitment()">+ Add Commitment</button>
+ </div>
+ <div class="card">
+  <h2>Monthly Commitments</h2>
+  <div id="commitList"></div>
+  <div class="row"><strong>Total per month</strong><strong id="commitTotal">RM 0.00</strong></div>
+ </div>
+</section>
+
+<section id="reports">
+ <div class="card">
+  <h2>Monthly Report</h2>
+  <div id="reportSummary"></div>
+ </div>
+ <div class="card">
+  <h2>Spending by Category</h2>
+  <div id="categoryReport"></div>
+ </div>
+ <div class="card">
+  <h2>Export Your Data</h2>
+  <p class="muted">Download your transaction records as a CSV file.</p>
+  <button class="primary" onclick="exportCSV()">↓ Export CSV</button>
+ </div>
+</section>
+</main>
+<footer>MY MONEY TRACKER · Your personal finance companion</footer>
+
+<script>
+const KEY="myMoneyTracker_v1";
+let data=JSON.parse(localStorage.getItem(KEY)||'{"transactions":[],"budget":0,"commitments":[]}');
+
+const money=n=>"RM "+Number(n).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+const el=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+el("date").value=today();
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ render();
+}
+function showTab(id,btn){
+ document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ el(id).classList.add("active");
+ btn.classList.add("active");
+ render();
+}
+function totals(list){
+ return list.reduce((a,t)=>a+(t.type==="income"?Number(t.amount):-Number(t.amount)),0);
+}
+function monthList(){
+ let m=today().slice(0,7);
+ return data.transactions.filter(t=>t.date.startsWith(m));
+}
+function addTransaction(){
+ let desc=el("desc").value.trim(),amount=Number(el("amount").value);
+ if(!desc||!amount||amount<=0||!el("date").value){
+  alert("Please enter a description, valid amount and date.");return;
+ }
+ data.transactions.unshift({
+  id:Date.now(),desc,amount,type:el("type").value,
+  category:el("category").value,date:el("date").value
+ });
+ el("desc").value="";el("amount").value="";
+ el("notice").textContent="Transaction added successfully!";
+ save();
+}
+function deleteTransaction(id){
+ if(!confirm("Delete this transaction?"))return;
+ data.transactions=data.transactions.filter(t=>t.id!==id);
+ save();
+}
+function transactionHTML(t){
+ return `<div class="item">
+ <div><strong>${escapeHTML(t.desc)}</strong><div class="muted">${escapeHTML(t.category)} · ${t.date}</div></div>
+ <div style="text-align:right">
+ <strong class="${t.type==="income"?"green":"red"}">${t.type==="income"?"+":"-"}${money(t.amount)}</strong>
+ <div><button class="danger" onclick="deleteTransaction(${t.id})">Delete</button></div>
+ </div></div>`;
+}
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function saveBudget(){
+ let n=Number(el("budgetInput").value);
+ if(n<0||!Number.isFinite(n)){alert("Enter a valid budget.");return;}
+ data.budget=n;save();alert("Budget saved!");
+}
+function addCommitment(){
+ let name=el("commitName").value.trim(),amount=Number(el("commitAmount").value);
+ if(!name||!amount||amount<=0){alert("Enter a name and valid amount.");return;}
+ data.commitments.push({id:Date.now(),name,amount,category:el("commitCategory").value});
+ el("commitName").value="";el("commitAmount").value="";
+ save();
+}
+function deleteCommitment(id){
+ data.commitments=data.commitments.filter(c=>c.id!==id);save();
+}
+function exportCSV(){
+ let rows=[["Date","Type","Description","Category","Amount (MYR)"],
+ ...data.transactions.map(t=>[t.date,t.type,t.desc,t.category,t.amount])];
+ let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ let blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+ let url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="my-money-transactions.csv";a.click();
+ URL.revokeObjectURL(url);
+}
+function render(){
+ let income=data.transactions.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
+ let expenses=data.transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
+ el("balance").textContent=money(income-expenses);
+ el("income").textContent=money(income);
+ el("expenses").textContent=money(expenses);
+
+ let ml=monthList();
+ let spent=ml.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
+ el("monthSpend").textContent=money(spent);
+ let pct=data.budget>0?Math.min(100,spent/data.budget*100):0;
+ el("monthBar").style.width=pct+"%";
+ el("budgetStatus").textContent=data.budget>0?
+ money(Math.max(0,data.budget-spent))+" remaining of "+money(data.budget):
+ "Set a monthly budget to get started.";
+
+ el("recent").innerHTML=data.transactions.length?
+ data.transactions.slice(0,5).map(transactionHTML).join(""):'<div class="empty">No transactions yet.</div>';
+ el("allTransactions").innerHTML=data.transactions.length?
+ data.transactions.map(transactionHTML).join(""):'<div class="empty">No transactions yet.</div>';
+
+ el("budgetInput").value=data.budget||"";
+ el("budgetDetails").innerHTML=data.budget?
+ `<strong>${money(spent)}</strong> spent out of ${money(data.budget)}
+ <div class="bar"><div style="width:${pct}%"></div></div>
+ <p class="muted">${pct.toFixed(1)}% of your monthly budget used.</p>
+ <strong>Remaining: ${money(data.budget-spent)}</strong>`:
+ '<div class="empty">No budget set yet.</div>';
+
+ let ct=data.commitments.reduce((s,c)=>s+Number(c.amount),0);
+ el("commitTotal").textContent=money(ct);
+ el("commitList").innerHTML=data.commitments.length?
+ data.commitments.map(c=>`<div class="item"><div><strong>${escapeHTML(c.name)}</strong><div class="muted">${escapeHTML(c.category)}</div></div><div><strong>${money(c.amount)}</strong><br><button class="danger" onclick="deleteCommitment(${c.id})">Delete</button></div></div>`).join(""):'<div class="empty">No commitments added.</div>';
+
+ let mi=ml.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
+ el("reportSummary").innerHTML=
+ `<div class="item"><span>Income this month</span><strong class="green">${money(mi)}</strong></div>
+ <div class="item"><span>Expenses this month</span><strong class="red">${money(spent)}</strong></div>
+ <div class="item"><span>Net this month</span><strong>${money(mi-spent)}</strong></div>
+ <div class="item"><span>Monthly commitments</span><strong>${money(ct)}</strong></div>`;
+
+ let cats={};
+ ml.filter(t=>t.type==="expense").forEach(t=>cats[t.category]=(cats[t.category]||0)+Number(t.amount));
+ el("categoryReport").innerHTML=Object.keys(cats).length?
+ Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([name,value])=>
+ `<div class="item"><span>${escapeHTML(name)}</span><strong>${money(value)}</strong></div>`).join(""):'<div class="empty">No expense data this month.</div>';
+}
+render();
+</script>
+</body>
+</html>
